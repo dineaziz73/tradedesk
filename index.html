@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TradeDesk v1.2 — Aziz Kadiri Dine</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c0f;
+    --surface: #111317;
+    --surface2: #181b20;
+    --border: #1e2228;
+    --accent: #00e5a0;
+    --accent2: #ff4d6d;
+    --accent3: #f5a623;
+    --text: #e8eaed;
+    --muted: #5a6072;
+    --muted2: #3a3f4d;
+    --buy: #00e5a0;
+    --sell: #ff4d6d;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,160,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,160,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 40px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo { display: flex; align-items: center; gap: 12px; }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: var(--accent); border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; font-size: 18px;
+  }
+  .logo h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
+  .logo span { color: var(--accent); }
+
+  .header-right {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px; color: var(--muted); text-align: right; line-height: 1.7;
+  }
+
+  .live-dot {
+    display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--accent); margin-right: 6px; animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  .tabs {
+    display: flex; gap: 4px; margin-bottom: 32px;
+    background: var(--surface); padding: 4px;
+    border-radius: 12px; border: 1px solid var(--border); width: fit-content;
+  }
+
+  .tab {
+    padding: 10px 24px; border-radius: 9px; cursor: pointer;
+    font-size: 13px; font-weight: 600; letter-spacing: 0.3px;
+    color: var(--muted); transition: all 0.2s; border: none; background: transparent;
+  }
+  .tab.active { background: var(--accent); color: #000; }
+  .tab:hover:not(.active) { color: var(--text); background: var(--border); }
+
+  .panel { display: none; }
+  .panel.active { display: block; animation: fadeIn 0.3s ease; }
+
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 24px; margin-bottom: 16px;
+  }
+
+  .card-title {
+    font-size: 11px; font-weight: 700; letter-spacing: 2px;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 20px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-title::before {
+    content: ''; display: inline-block; width: 3px; height: 12px;
+    background: var(--accent); border-radius: 2px;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  .direction-toggle { display: flex; gap: 8px; margin-bottom: 20px; }
+
+  .dir-btn {
+    flex: 1; padding: 14px; border-radius: 12px;
+    border: 2px solid var(--border); background: transparent;
+    cursor: pointer; font-family: 'Syne', sans-serif;
+    font-size: 15px; font-weight: 700; transition: all 0.2s;
+    color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .dir-btn.buy.active { border-color: var(--buy); background: rgba(0,229,160,0.1); color: var(--buy); }
+  .dir-btn.sell.active { border-color: var(--sell); background: rgba(255,77,109,0.1); color: var(--sell); }
+  .dir-btn:hover:not(.active) { border-color: var(--muted2); color: var(--text); }
+
+  .input-group { margin-bottom: 16px; }
+
+  label {
+    display: block; font-size: 11px; font-weight: 700;
+    letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 8px;
+  }
+
+  input, select, textarea {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 16px; color: var(--text);
+    font-family: 'Space Mono', monospace; font-size: 14px;
+    outline: none; transition: border-color 0.2s;
+  }
+  textarea { resize: vertical; min-height: 80px; font-size: 13px; line-height: 1.6; }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  select option { background: var(--surface2); }
+
+  .result-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-top: 20px; }
+  .result-box { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 16px; text-align: center; }
+  .result-box .r-label { font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .result-box .r-value { font-family: 'Space Mono', monospace; font-size: 18px; font-weight: 700; color: var(--accent); }
+  .result-box .r-value.danger { color: var(--sell); }
+  .result-box .r-value.warn { color: var(--accent3); }
+
+  .rr-bar-wrap { margin-top: 20px; background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; }
+  .rr-bar-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 10px; font-family: 'Space Mono', monospace; }
+  .rr-bar-track { height: 8px; background: var(--border); border-radius: 99px; overflow: hidden; }
+  .rr-bar-fill { height: 100%; border-radius: 99px; transition: width 0.5s cubic-bezier(.4,0,.2,1), background 0.3s; background: var(--accent); }
+  .rr-verdict { margin-top: 10px; font-size: 13px; font-weight: 700; text-align: center; }
+
+  .btn-calc {
+    width: 100%; padding: 16px; background: var(--accent); color: #000;
+    border: none; border-radius: 12px; font-family: 'Syne', sans-serif;
+    font-size: 15px; font-weight: 800; cursor: pointer; margin-top: 8px;
+    transition: all 0.2s; letter-spacing: 0.5px;
+  }
+  .btn-calc:hover { background: #00c98a; transform: translateY(-1px); }
+  .btn-calc:active { transform: translateY(0); }
+
+  .instrument-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  .chip { padding: 6px 14px; border-radius: 99px; border: 1px solid var(--border); font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer; transition: all 0.2s; font-family: 'Space Mono', monospace; }
+  .chip.active { border-color: var(--accent); color: var(--accent); background: rgba(0,229,160,0.08); }
+  .chip:hover:not(.active) { border-color: var(--muted2); color: var(--text); }
+
+  /* ── CHECKLIST ── */
+  .cl-header {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px 24px; margin-bottom: 16px;
+    display: flex; gap: 20px; align-items: flex-end; flex-wrap: wrap;
+  }
+  .cl-header .input-group { margin-bottom: 0; flex: 1; min-width: 160px; }
+
+  .cl-dir-wrap { display: flex; flex-direction: column; gap: 8px; }
+  .cl-dir-btns { display: flex; gap: 8px; }
+
+  .cl-dir-btn {
+    padding: 10px 20px; border-radius: 10px; font-size: 13px; font-weight: 800;
+    cursor: pointer; border: 2px solid var(--border); background: transparent;
+    color: var(--muted); font-family: 'Syne', sans-serif; transition: all 0.2s;
+  }
+  .cl-dir-btn.buy-active { border-color: var(--buy); background: rgba(0,229,160,0.1); color: var(--buy); }
+  .cl-dir-btn.sell-active { border-color: var(--sell); background: rgba(255,77,109,0.1); color: var(--sell); }
+  .cl-dir-btn:hover:not(.buy-active):not(.sell-active) { border-color: var(--muted2); color: var(--text); }
+
+  .checklist-layout { display: grid; grid-template-columns: 1fr 240px; gap: 20px; align-items: start; }
+
+  .checklist-section { margin-bottom: 24px; }
+
+  .check-group-title {
+    font-size: 11px; font-weight: 700; letter-spacing: 2px;
+    text-transform: uppercase; color: var(--accent); margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .check-item {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 16px; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; margin-bottom: 8px; cursor: pointer;
+    transition: all 0.2s; user-select: none;
+  }
+  .check-item:hover { border-color: var(--muted2); }
+  .check-item.checked { border-color: rgba(0,229,160,0.3); background: rgba(0,229,160,0.05); }
+  .check-item.must-blocked { border-color: rgba(255,77,109,0.4) !important; background: rgba(255,77,109,0.06) !important; }
+
+  .checkbox {
+    width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--muted2);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: all 0.2s; font-size: 13px;
+  }
+  .check-item.checked .checkbox { background: var(--accent); border-color: var(--accent); color: #000; }
+
+  .check-text { font-size: 14px; font-weight: 600; flex: 1; }
+
+  .check-tag { font-size: 10px; padding: 3px 8px; border-radius: 99px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; flex-shrink: 0; }
+  .tag-must    { background: rgba(255,77,109,0.15); color: var(--sell); }
+  .tag-confirm { background: rgba(0,229,160,0.12); color: var(--accent); }
+  .tag-risk    { background: rgba(245,166,35,0.15); color: var(--accent3); }
+  .tag-mental  { background: rgba(160,120,255,0.15); color: #c49dff; }
+
+  .must-warning {
+    display: none; background: rgba(255,77,109,0.08);
+    border: 1px solid rgba(255,77,109,0.3); border-radius: 10px;
+    padding: 12px 16px; font-size: 13px; font-weight: 600;
+    color: var(--sell); margin-top: 4px; text-align: center;
+  }
+  .must-warning.visible { display: block; animation: fadeIn 0.3s ease; }
+
+  /* Score panel */
+  .score-display {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 24px; text-align: center;
+    position: sticky; top: 20px;
+  }
+
+  .cl-instrument-display {
+    font-family: 'Space Mono', monospace; font-size: 11px; color: var(--accent);
+    background: rgba(0,229,160,0.08); border: 1px solid rgba(0,229,160,0.2);
+    border-radius: 99px; padding: 4px 12px; margin-bottom: 12px; display: inline-block;
+  }
+
+  .score-circle {
+    width: 100px; height: 100px; border-radius: 50%;
+    margin: 0 auto 16px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border: 3px solid var(--border); transition: all 0.4s;
+  }
+  .score-number { font-family: 'Space Mono', monospace; font-size: 28px; font-weight: 700; line-height: 1; }
+  .score-label { font-size: 10px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-top: 3px; }
+  .score-verdict { font-size: 15px; font-weight: 800; margin-bottom: 8px; }
+  .score-sub { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+  .score-progress { display: flex; gap: 4px; margin-top: 16px; justify-content: center; flex-wrap: wrap; }
+  .score-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); transition: background 0.3s; }
+
+  .signal-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 14px; border-radius: 99px; font-size: 12px;
+    font-weight: 700; letter-spacing: 0.5px; margin-top: 12px;
+  }
+  .signal-go   { background: rgba(0,229,160,0.15); color: var(--accent); border: 1px solid rgba(0,229,160,0.3); }
+  .signal-wait { background: rgba(245,166,35,0.15); color: var(--accent3); border: 1px solid rgba(245,166,35,0.3); }
+  .signal-no   { background: rgba(255,77,109,0.15); color: var(--sell); border: 1px solid rgba(255,77,109,0.3); }
+
+  .btn-reset {
+    width: 100%; padding: 12px; background: transparent;
+    border: 1px solid var(--border); border-radius: 10px;
+    color: var(--muted); font-family: 'Syne', sans-serif;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    margin-top: 12px; transition: all 0.2s;
+  }
+  .btn-reset:hover { border-color: var(--muted2); color: var(--text); }
+
+  .sep { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+  /* Footer */
+  footer {
+    margin-top: 48px; padding-top: 20px;
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+  }
+
+  .signature { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 10px; }
+  .signature-name { color: var(--accent); font-weight: 700; letter-spacing: 0.5px; }
+  .signature-badge { padding: 4px 10px; border: 1px solid var(--border); border-radius: 99px; font-size: 10px; color: var(--muted2); letter-spacing: 1px; text-transform: uppercase; }
+
+  @media (max-width: 768px) {
+    .result-grid { grid-template-columns: 1fr 1fr; }
+    .checklist-layout { grid-template-columns: 1fr; }
+    .score-display { position: static; }
+    .cl-header { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="logo">
+      <div class="logo-icon">📈</div>
+      <h1>Trade<span>Desk</span></h1>
+    </div>
+    <div class="header-right">
+      <span class="live-dot"></span>SESSION ACTIVE<br>
+      <span id="clock"></span>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('planner', this)">📐 Trade Planner</button>
+    <button class="tab" onclick="switchTab('checklist', this)">✅ Checklist</button>
+  </div>
+
+  <!-- ══════════════ TRADE PLANNER ══════════════ -->
+  <div id="panel-planner" class="panel active">
+
+    <div class="card">
+      <div class="card-title">Instrument & Direction</div>
+      <div class="input-group" style="margin-bottom:16px;">
+        <label>Indice / Paire</label>
+        <select id="planner-instrument" onchange="syncPipVal()">
+          <optgroup label="── Volatility Indices (standard)">
+            <option value="Volatility 5 Index">Volatility 5 (V5)</option>
+            <option value="Volatility 10 Index">Volatility 10 (V10)</option>
+            <option value="Volatility 15 Index">Volatility 15 (V15)</option>
+            <option value="Volatility 25 Index">Volatility 25 (V25)</option>
+            <option value="Volatility 50 Index">Volatility 50 (V50)</option>
+            <option value="Volatility 75 Index" selected>Volatility 75 (V75)</option>
+            <option value="Volatility 100 Index">Volatility 100 (V100)</option>
+            <option value="Volatility 150 Index">Volatility 150 (V150)</option>
+            <option value="Volatility 200 Index">Volatility 200 (V200)</option>
+            <option value="Volatility 250 Index">Volatility 250 (V250)</option>
+          </optgroup>
+          <optgroup label="── Volatility Indices 1s (haute fréquence)">
+            <option value="Volatility 5 (1s) Index">Volatility 5 (1s)</option>
+            <option value="Volatility 10 (1s) Index">Volatility 10 (1s)</option>
+            <option value="Volatility 15 (1s) Index">Volatility 15 (1s)</option>
+            <option value="Volatility 25 (1s) Index">Volatility 25 (1s)</option>
+            <option value="Volatility 50 (1s) Index">Volatility 50 (1s)</option>
+            <option value="Volatility 75 (1s) Index">Volatility 75 (1s)</option>
+            <option value="Volatility 100 (1s) Index">Volatility 100 (1s)</option>
+            <option value="Volatility 150 (1s) Index">Volatility 150 (1s)</option>
+            <option value="Volatility 200 (1s) Index">Volatility 200 (1s)</option>
+            <option value="Volatility 250 (1s) Index">Volatility 250 (1s)</option>
+          </optgroup>
+          <optgroup label="── Forex Majeurs">
+            <option value="EUR/USD">EUR/USD</option>
+            <option value="GBP/USD">GBP/USD</option>
+            <option value="USD/JPY">USD/JPY</option>
+            <option value="USD/CHF">USD/CHF</option>
+            <option value="AUD/USD">AUD/USD</option>
+            <option value="NZD/USD">NZD/USD</option>
+            <option value="USD/CAD">USD/CAD</option>
+          </optgroup>
+          <optgroup label="── Métaux">
+            <option value="XAU/USD">XAU/USD (Or)</option>
+            <option value="XAG/USD">XAG/USD (Argent)</option>
+          </optgroup>
+          <optgroup label="── Autre">
+            <option value="Autre">Autre instrument</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="direction-toggle">
+        <button class="dir-btn buy active" id="btn-buy" onclick="setDir('buy')">▲ BUY</button>
+        <button class="dir-btn sell" id="btn-sell" onclick="setDir('sell')">▼ SELL</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Paramètres du Trade</div>
+      <div class="grid-2">
+        <div class="input-group"><label>Capital ($)</label><input type="number" id="capital" value="500"></div>
+        <div class="input-group"><label>Risque (%)</label><input type="number" id="risk" value="1" step="0.5"></div>
+        <div class="input-group"><label>Prix d'entrée</label><input type="number" id="entry" placeholder="ex: 1.08500" step="any"></div>
+        <div class="input-group"><label>Stop Loss</label><input type="number" id="sl" placeholder="ex: 1.08000" step="any"></div>
+        <div class="input-group"><label>Take Profit</label><input type="number" id="tp" placeholder="ex: 1.09500" step="any"></div>
+        <div class="input-group"><label>Taille du lot</label><input type="number" id="lotsize" value="0.01" step="0.01"></div>
+      </div>
+      <div class="input-group">
+        <label>Pip value (auto selon instrument)</label>
+        <select id="pipval">
+          <option value="1" selected>Synthétiques Deriv (~1$/pip)</option>
+          <option value="10">Forex majeurs USD (10$/pip)</option>
+          <option value="0.1">Synthétiques micro (V5/V10)</option>
+        </select>
+      </div>
+      <button class="btn-calc" onclick="calculate()">⚡ Calculer le Trade</button>
+    </div>
+
+    <div id="results" style="display:none">
+      <div class="card">
+        <div class="card-title">Résultats</div>
+        <div class="result-grid">
+          <div class="result-box"><div class="r-label">Risque $</div><div class="r-value danger" id="r-risk">—</div></div>
+          <div class="result-box"><div class="r-label">Gain potentiel</div><div class="r-value" id="r-gain">—</div></div>
+          <div class="result-box"><div class="r-label">Ratio R:R</div><div class="r-value" id="r-rr">—</div></div>
+          <div class="result-box"><div class="r-label">Lot suggéré</div><div class="r-value" id="r-lot">—</div></div>
+        </div>
+        <div class="result-grid" style="grid-template-columns:1fr 1fr;margin-top:12px;">
+          <div class="result-box"><div class="r-label">SL (points)</div><div class="r-value warn" id="r-slpts">—</div></div>
+          <div class="result-box"><div class="r-label">TP (points)</div><div class="r-value" id="r-tppts">—</div></div>
+        </div>
+        <div class="rr-bar-wrap">
+          <div class="rr-bar-label"><span>Risque</span><span id="rr-label-val">R:R —</span><span>Récompense</span></div>
+          <div class="rr-bar-track"><div class="rr-bar-fill" id="rr-fill" style="width:50%"></div></div>
+          <div class="rr-verdict" id="rr-verdict">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ CHECKLIST ══════════════ -->
+  <div id="panel-checklist" class="panel">
+
+    <!-- Instrument + Direction -->
+    <div class="cl-header">
+      <div class="input-group">
+        <label>Indice / Paire tradée</label>
+        <select id="cl-instrument" onchange="updateInstrumentDisplay()">
+          <option value="">— Sélectionne l'instrument —</option>
+          <optgroup label="── Volatility Indices (standard)">
+            <option value="Volatility 5 Index">Volatility 5 (V5)</option>
+            <option value="Volatility 10 Index">Volatility 10 (V10)</option>
+            <option value="Volatility 15 Index">Volatility 15 (V15)</option>
+            <option value="Volatility 25 Index">Volatility 25 (V25)</option>
+            <option value="Volatility 50 Index">Volatility 50 (V50)</option>
+            <option value="Volatility 75 Index">Volatility 75 (V75)</option>
+            <option value="Volatility 100 Index">Volatility 100 (V100)</option>
+            <option value="Volatility 150 Index">Volatility 150 (V150)</option>
+            <option value="Volatility 200 Index">Volatility 200 (V200)</option>
+            <option value="Volatility 250 Index">Volatility 250 (V250)</option>
+          </optgroup>
+          <optgroup label="── Volatility Indices 1s (haute fréquence)">
+            <option value="Volatility 5 (1s) Index">Volatility 5 (1s)</option>
+            <option value="Volatility 10 (1s) Index">Volatility 10 (1s)</option>
+            <option value="Volatility 15 (1s) Index">Volatility 15 (1s)</option>
+            <option value="Volatility 25 (1s) Index">Volatility 25 (1s)</option>
+            <option value="Volatility 50 (1s) Index">Volatility 50 (1s)</option>
+            <option value="Volatility 75 (1s) Index">Volatility 75 (1s)</option>
+            <option value="Volatility 100 (1s) Index">Volatility 100 (1s)</option>
+            <option value="Volatility 150 (1s) Index">Volatility 150 (1s)</option>
+            <option value="Volatility 200 (1s) Index">Volatility 200 (1s)</option>
+            <option value="Volatility 250 (1s) Index">Volatility 250 (1s)</option>
+          </optgroup>
+          <optgroup label="── Forex Majeurs">
+            <option value="EUR/USD">EUR/USD</option>
+            <option value="GBP/USD">GBP/USD</option>
+            <option value="USD/JPY">USD/JPY</option>
+            <option value="USD/CHF">USD/CHF</option>
+            <option value="AUD/USD">AUD/USD</option>
+            <option value="NZD/USD">NZD/USD</option>
+            <option value="USD/CAD">USD/CAD</option>
+          </optgroup>
+          <optgroup label="── Métaux">
+            <option value="XAU/USD">XAU/USD (Or)</option>
+            <option value="XAG/USD">XAG/USD (Argent)</option>
+          </optgroup>
+          <optgroup label="── Autre">
+            <option value="Autre">Autre instrument</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="cl-dir-wrap">
+        <label>Direction</label>
+        <div class="cl-dir-btns">
+          <button class="cl-dir-btn buy-active" id="cl-buy-btn" onclick="setClDir('buy')">▲ BUY</button>
+          <button class="cl-dir-btn" id="cl-sell-btn" onclick="setClDir('sell')">▼ SELL</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="checklist-layout">
+      <!-- Items -->
+      <div>
+        <div class="card">
+          <div class="card-title">Checklist de Validation — Setup</div>
+
+          <div class="checklist-section">
+            <div class="check-group-title">🎯 Zones & Structure H1</div>
+            <div class="check-item" data-must="true" onclick="toggle(this)">
+              <div class="checkbox"></div>
+              <span class="check-text">Prix est sur une zone de réaction H1 identifiée</span>
+              <span class="check-tag tag-must">MUST</span>
+            </div>
+            <div class="check-item" data-must="true" onclick="toggle(this)">
+              <div class="checkbox"></div>
+              <span class="check-text">Zone touchée ≥ 2 fois (minor) ou ≥ 3 fois (major)</span>
+              <span class="check-tag tag-must">MUST</span>
+            </div>
+            <div class="check-item" data-must="true" onclick="toggle(this)">
+              <div class="checkbox"></div>
+              <span class="check-text">La zone n'a pas été cassée récemment</span>
+              <span class="check-tag tag-must">MUST</span>
+            </div>
+            <div class="check-item" onclick="toggle(this)">
+              <div class="checkbox"></div>
+              <span class="check-text">EMA50 H1 confirme la direction du trade</span>
+              <span class="check-tag tag-confirm">CONFIRM</span>
+            </div>
+          </div>
+
+          <hr class="sep">
+
+          <div class="checklist-section">
+            <div class="check-group-title">📊 Signal M5 — Price Action</div>
+            <div class="check-item" data-must="true" onclick="toggle(this)">
+              <div class="checkbox"></div>
+              <span class="check-text">Signal M5 confirmé (W/M, Doji, Hammer, Hanging Man)</span>
+              <span class="check-tag tag-must">MUST</span>
+            </div>
+            <div class="check-item" data-must="true" onclick="toggle(this)">
+              <div class="checkbox"></div>
+              <span class="check-text">Bougie de confirmation fermée (pas en cours)</span>
+              <span class="check-tag tag-must">MUST</span>
+            </div>
+            <div class="check-item" onclick="toggle(this)">
+              <div class="checkbox"></div>
+              <span class="check-text">Le signal est aligné avec la tendance H1</span>
+              <span class="check-tag tag-confirm">CONFIRM</span>
+            </div>
+          </div>
+
+          <hr class="sep">
+
+          <div class="checklist-section">
+            <div class="check-group-title">⚠️ Gestion du Risque</div>
+            <div class="check-item" onclick="toggle(this)">
+              <div class="checkbox"></div>
+              <span class="check-text">SL placé derrière la zone (pas trop serré)</span>
+              <span class="check-tag tag-risk">RISQUE</span>
+            </div>
+            <div class="check-item" data-must="true" onclick="toggle(this)">
+              <div class="checkbox"></div>
+              <span class="check-text">R:R minimum de 1:2 vérifié</span>
+              <span class="check-tag tag-must">MUST</span>
+            </div>
+            <div class="check-item" onclick="toggle(this)">
+              <div class="checkbox"></div>
+              <span class="check-text">Lot size conforme à la règle des 1-2% de risque</span>
+              <span class="check-tag tag-risk">RISQUE</span>
+            </div>
+            <div class="check-item" onclick="toggle(this)">
+              <div class="checkbox"></div>
+              <span class="check-text">Pas de news majeures imminentes</span>
+              <span class="check-tag tag-risk">RISQUE</span>
+            </div>
+          </div>
+
+          <hr class="sep">
+
+          <div class="checklist-section">
+            <div class="check-group-title">🧠 État Mental</div>
+            <div class="check-item" onclick="toggle(this)">
+              <div class="checkbox"></div>
+              <span class="check-text">Je ne trade pas par ennui ou revanche</span>
+              <span class="check-tag tag-mental">MENTAL</span>
+            </div>
+            <div class="check-item" onclick="toggle(this)">
+              <div class="checkbox"></div>
+              <span class="check-text">Je respecte mon plan de trading défini</span>
+              <span class="check-tag tag-mental">MENTAL</span>
+            </div>
+            <div class="check-item" onclick="toggle(this)">
+              <div class="checkbox"></div>
+              <span class="check-text">Je peux assumer la perte de ce trade sans stress</span>
+              <span class="check-tag tag-mental">MENTAL</span>
+            </div>
+          </div>
+
+          <div class="must-warning" id="must-warning">
+            🚫 Un critère <strong>MUST</strong> n'est pas validé — entrée bloquée peu importe le score global.
+          </div>
+
+          <hr class="sep">
+
+          <div class="checklist-section" style="margin-bottom:0;">
+            <div class="check-group-title">📝 Notes & Observations</div>
+            <textarea id="trade-notes" placeholder="Ce que tu vois sur le graphique, contexte du marché, hésitations, confluences supplémentaires..."></textarea>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Score panel -->
+      <div>
+        <div class="score-display">
+          <div class="card-title" style="justify-content:center; margin-bottom:12px;">Score Setup</div>
+          <div id="cl-instrument-display" class="cl-instrument-display" style="display:none;"></div>
+          <div class="score-circle" id="score-circle">
+            <div class="score-number" id="score-num">0</div>
+            <div class="score-label">/ 14</div>
+          </div>
+          <div class="score-verdict" id="score-verdict">En attente...</div>
+          <div class="score-sub" id="score-sub">Sélectionne l'instrument et complète la checklist.</div>
+          <div class="score-progress" id="score-dots"></div>
+          <div id="signal-wrap" style="display:flex;justify-content:center;margin-top:4px;flex-wrap:wrap;"></div>
+          <button class="btn-reset" onclick="resetChecklist()">↺ Nouveau setup</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end checklist -->
+
+  <!-- Footer -->
+  <footer>
+    <div class="signature">
+      <span style="font-size:16px;">⚡</span>
+      <span>Propriété exclusive de</span>
+      <span class="signature-name">Aziz Kadiri Dine</span>
+      <span class="signature-badge">© 2026 — Tous droits réservés</span>
+    </div>
+    <div class="signature" style="color:var(--muted2);">
+      TradeDesk v1.2 · Conçu par AKD · Indices Synthétiques Deriv & Forex
+    </div>
+  </footer>
+
+</div>
+
+<script>
+// Clock
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}) +
+    ' — ' + now.toLocaleDateString('fr-FR',{weekday:'short',day:'2-digit',month:'short'});
+}
+setInterval(updateClock,1000); updateClock();
+
+// Tabs
+function switchTab(tab, el) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-'+tab).classList.add('active');
+  el.classList.add('active');
+}
+
+// Auto pip value selon instrument sélectionné
+function syncPipVal() {
+  const val = document.getElementById('planner-instrument').value;
+  const pipSel = document.getElementById('pipval');
+  if (val.includes('Volatility 5 Index') || val.includes('Volatility 10 Index') ||
+      val.includes('Volatility 5 (1s)') || val.includes('Volatility 10 (1s)')) {
+    pipSel.value = '0.1';
+  } else if (val.includes('Volatility') || val.includes('1s')) {
+    pipSel.value = '1';
+  } else {
+    pipSel.value = '10';
+  }
+}
+
+// Planner direction
+let direction = 'buy';
+function setDir(d) {
+  direction = d;
+  document.getElementById('btn-buy').classList.toggle('active', d==='buy');
+  document.getElementById('btn-sell').classList.toggle('active', d==='sell');
+}
+
+// Calculate
+function calculate() {
+  const capital = parseFloat(document.getElementById('capital').value)||0;
+  const risk    = parseFloat(document.getElementById('risk').value)||1;
+  const entry   = parseFloat(document.getElementById('entry').value)||0;
+  const sl      = parseFloat(document.getElementById('sl').value)||0;
+  const tp      = parseFloat(document.getElementById('tp').value)||0;
+  const pipval  = parseFloat(document.getElementById('pipval').value)||10;
+  const lotManual = parseFloat(document.getElementById('lotsize').value)||0.01;
+
+  if (!entry||!sl||!tp){ alert('Remplis entrée, SL et TP !'); return; }
+
+  const slPts = Math.abs(entry-sl);
+  const tpPts = Math.abs(tp-entry);
+  const rr = tpPts/slPts;
+  const riskAmount = (capital*risk)/100;
+  const suggestedLot = riskAmount/((slPts*100)*pipval/100);
+  const gainManual = tpPts*pipval*lotManual*100;
+  const lossManual = slPts*pipval*lotManual*100;
+
+  document.getElementById('r-risk').textContent  = '$'+lossManual.toFixed(2);
+  document.getElementById('r-gain').textContent  = '$'+gainManual.toFixed(2);
+  document.getElementById('r-rr').textContent    = '1:'+rr.toFixed(2);
+  document.getElementById('r-lot').textContent   = suggestedLot.toFixed(3);
+  document.getElementById('r-slpts').textContent = slPts.toFixed(5);
+  document.getElementById('r-tppts').textContent = tpPts.toFixed(5);
+
+  const rrPct = Math.min((rr/4)*100,100);
+  document.getElementById('rr-fill').style.width = rrPct+'%';
+  document.getElementById('rr-fill').style.background = rr>=2?'var(--accent)':rr>=1?'var(--accent3)':'var(--sell)';
+  document.getElementById('rr-label-val').textContent = 'R:R 1:'+rr.toFixed(2);
+
+  let v='';
+  if(rr>=3) v='🔥 Excellent setup — Trade-le !';
+  else if(rr>=2) v='✅ Bon R:R — Setup valide';
+  else if(rr>=1) v='⚠️ R:R trop faible — Revois ton TP';
+  else v='❌ Setup invalide — Passe ton tour';
+
+  document.getElementById('rr-verdict').textContent = v;
+  document.getElementById('rr-verdict').style.color = rr>=2?'var(--accent)':rr>=1?'var(--accent3)':'var(--sell)';
+  document.getElementById('results').style.display = 'block';
+  document.getElementById('results').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+// Checklist instrument display
+let clDir = 'buy';
+
+function updateInstrumentDisplay() {
+  const val = document.getElementById('cl-instrument').value;
+  const el  = document.getElementById('cl-instrument-display');
+  if (val) {
+    el.textContent = val + ' · ' + (clDir==='buy'?'▲ BUY':'▼ SELL');
+    el.style.display = 'inline-block';
+  } else {
+    el.style.display = 'none';
+  }
+  updateScore();
+}
+
+// Checklist direction
+function setClDir(d) {
+  clDir = d;
+  const buyBtn  = document.getElementById('cl-buy-btn');
+  const sellBtn = document.getElementById('cl-sell-btn');
+  buyBtn.className  = 'cl-dir-btn' + (d==='buy'?' buy-active':'');
+  sellBtn.className = 'cl-dir-btn' + (d==='sell'?' sell-active':'');
+  updateInstrumentDisplay();
+}
+
+// Toggle check item
+const TOTAL = 14;
+
+function toggle(el) {
+  el.classList.toggle('checked');
+  el.querySelector('.checkbox').textContent = el.classList.contains('checked') ? '✓' : '';
+  updateScore();
+}
+
+// Update score
+function updateScore() {
+  const mustItems  = document.querySelectorAll('.check-item[data-must="true"]');
+  const checkedAll = document.querySelectorAll('.check-item.checked').length;
+
+  let mustBlocked = false;
+  mustItems.forEach(item => {
+    const unchecked = !item.classList.contains('checked');
+    item.classList.toggle('must-blocked', unchecked);
+    if (unchecked) mustBlocked = true;
+  });
+
+  document.getElementById('must-warning').classList.toggle('visible', mustBlocked);
+
+  const pct = checkedAll / TOTAL;
+  document.getElementById('score-num').textContent = checkedAll;
+
+  let color;
+  if (mustBlocked)    color = 'var(--sell)';
+  else if (pct>=0.85) color = 'var(--accent)';
+  else if (pct>=0.6)  color = 'var(--accent3)';
+  else                color = 'var(--sell)';
+
+  const circle = document.getElementById('score-circle');
+  circle.style.borderColor = color;
+  document.getElementById('score-num').style.color = color;
+
+  let verdict='', sub='', signal='';
+
+  if (mustBlocked) {
+    verdict = '🚫 MUST manquant';
+    sub     = 'Un critère obligatoire n\'est pas coché. Entrée bloquée.';
+    signal  = '<span class="signal-badge signal-no">🚫 NE TRADE PAS</span>';
+  } else if (pct===1) {
+    verdict = '🔥 Setup parfait !';
+    sub     = 'Tous les critères validés. Entre avec confiance.';
+    signal  = '<span class="signal-badge signal-go">✅ GO — Entre en position</span>';
+  } else if (pct>=0.85) {
+    verdict = '✅ Très bon setup';
+    sub     = 'Quasi-complet. Vérifie les derniers points.';
+    signal  = '<span class="signal-badge signal-go">✅ GO avec attention</span>';
+  } else if (pct>=0.6) {
+    verdict = '⚠️ Setup partiel';
+    sub     = 'Des critères manquent. Attends un meilleur setup.';
+    signal  = '<span class="signal-badge signal-wait">⏳ ATTENDS</span>';
+  } else if (pct>0) {
+    verdict = '❌ Setup invalide';
+    sub     = 'Trop de critères manquants.';
+    signal  = '<span class="signal-badge signal-no">🚫 NE TRADE PAS</span>';
+  } else {
+    verdict = 'En attente...';
+    sub     = 'Sélectionne l\'instrument et complète la checklist.';
+    signal  = '';
+  }
+
+  document.getElementById('score-verdict').textContent = verdict;
+  document.getElementById('score-sub').textContent     = sub;
+  document.getElementById('signal-wrap').innerHTML     = signal;
+
+  const dotsEl = document.getElementById('score-dots');
+  dotsEl.innerHTML = '';
+  for(let i=0;i<TOTAL;i++){
+    const dot = document.createElement('div');
+    dot.className = 'score-dot';
+    if(i<checkedAll) dot.style.background = color;
+    dotsEl.appendChild(dot);
+  }
+}
+
+function resetChecklist() {
+  document.querySelectorAll('.check-item').forEach(el => {
+    el.classList.remove('checked','must-blocked');
+    el.querySelector('.checkbox').textContent = '';
+  });
+  document.getElementById('cl-instrument').value = '';
+  document.getElementById('trade-notes').value   = '';
+  document.getElementById('cl-instrument-display').style.display = 'none';
+  document.getElementById('must-warning').classList.remove('visible');
+  setClDir('buy');
+  updateScore();
+}
+
+updateScore();
+</script>
+</body>
+</html>
